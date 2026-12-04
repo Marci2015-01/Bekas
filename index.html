@@ -84,8 +84,50 @@ button.btn-spin { background: linear-gradient(45deg, #fbbf24, #f59e0b); color: #
 
 #notification { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #0f172a; padding: 15px 30px; border-radius: 30px; font-weight: 800; opacity: 0; transition: 0.5s; z-index: 200; pointer-events: none; box-shadow: 0 10px 30px rgba(74,222,128,0.4); text-align: center; }
 
-#controls { position: absolute; bottom: 0; left: 0; right: 0; height: 35vh; z-index: 50; display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 1fr 1fr; opacity: 0; pointer-events: none; } 
-.c-btn { width: 100%; height: 100%; }
+#controls {
+    position: fixed;
+    bottom: env(safe-area-inset-bottom, 16px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(260px, 75vw);
+    height: 150px;
+    z-index: 60;
+    display: none;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 10px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+}
+
+.c-btn {
+    width: 100%;
+    height: 100%;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 14px;
+    color: var(--text);
+    font-size: 22px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(8px);
+    -webkit-tap-highlight-color: transparent;
+}
+
+.c-btn:active {
+    background: rgba(74, 222, 128, 0.35);
+    border-color: var(--accent);
+    transform: scale(0.95);
+}
+
+@media (hover: none) and (pointer: coarse) {
+    #controls {
+        display: grid;
+    }
+}
 
 /* SPIN WHEEL */
 #spin-result-box { background: rgba(0,0,0,0.5); padding: 20px; border-radius: 12px; margin-bottom: 20px; min-height: 80px; display: flex; align-items: center; justify-content: center; font-weight: 600; color: var(--gold); font-size: 16px; }
@@ -188,11 +230,11 @@ button.btn-spin { background: linear-gradient(45deg, #fbbf24, #f59e0b); color: #
     </div>
 </div>
 
-<div id="controls"> 
-    <div class="c-btn" style="grid-row:2; grid-column:1" ontouchstart="handleInput('left')"></div> 
-    <div class="c-btn" style="grid-row:1; grid-column:1/4" ontouchstart="handleInput('up')"></div> 
-    <div class="c-btn" style="grid-row:2; grid-column:2" ontouchstart="handleInput('down')"></div> 
-    <div class="c-btn" style="grid-row:2; grid-column:3" ontouchstart="handleInput('right')"></div>
+<div id="controls">
+    <div class="c-btn" style="grid-row: 1; grid-column: 2;" onpointerdown="handleInput('up')">▲</div>
+    <div class="c-btn" style="grid-row: 2; grid-column: 1;" onpointerdown="handleInput('left')">◀</div>
+    <div class="c-btn" style="grid-row: 2; grid-column: 2;" onpointerdown="handleInput('down')">▼</div>
+    <div class="c-btn" style="grid-row: 2; grid-column: 3;" onpointerdown="handleInput('right')">▶</div>
 </div>
 
 <canvas id="game"></canvas>
@@ -310,6 +352,8 @@ function registerFrog() {
 function showMenu() { 
     gameState = 'menu'; document.querySelectorAll('.panel').forEach(p => p.style.display = 'none'); 
     document.getElementById('main-menu').style.display = 'block'; document.getElementById('hud').style.opacity = 0; document.getElementById('duel-hud').style.opacity = 0; document.getElementById('spectator-msg').style.display = 'none';
+    document.getElementById('controls').style.opacity = 0;
+    document.getElementById('controls').style.pointerEvents = 'none';
     
     let p = profiles[currentFrogIndex];
     if(p.lastFreeSpin === undefined) p.lastFreeSpin = 0;
@@ -452,7 +496,9 @@ function renderShop() {
 function startClassicMode() {
     isDuel = false; spectating = false;
     AudioEngine.init(); document.querySelectorAll('.panel').forEach(p => p.style.display = 'none'); 
-    document.getElementById('hud').style.opacity = 1; document.getElementById('controls').style.pointerEvents = 'auto'; 
+    document.getElementById('hud').style.opacity = 1;
+    document.getElementById('controls').style.opacity = 1;
+    document.getElementById('controls').style.pointerEvents = 'auto'; 
     activeRacers = [createPlayerRacer()];
     gameState = 'playing'; generateLevel(); loop();
 }
@@ -460,7 +506,9 @@ function startClassicMode() {
 function initDuel(diff) {
     isDuel = true; spectating = false; duelDiff = diff; roundNum = 1;
     AudioEngine.init(); document.querySelectorAll('.panel').forEach(p => p.style.display = 'none'); 
-    document.getElementById('hud').style.opacity = 1; document.getElementById('controls').style.pointerEvents = 'auto'; 
+    document.getElementById('hud').style.opacity = 1;
+    document.getElementById('controls').style.opacity = 1;
+    document.getElementById('controls').style.pointerEvents = 'auto'; 
     
     activeRacers = [createPlayerRacer()];
     let bNames = [...botNames].sort(() => 0.5 - Math.random());
