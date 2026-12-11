@@ -35,6 +35,30 @@
 html, body { margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden; background: var(--bg); font-family: 'Inter', sans-serif; touch-action: none; user-select: none; color: var(--text); } 
 canvas { display: block; width: 100%; height: 100%; }
 
+/* KARÁCSONYI KÉPERNYŐ SZÉLE DÍSZÍTÉS */
+#xmas-border {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 45;
+    box-shadow: inset 0 0 22px rgba(239, 68, 68, 0.55), inset 0 0 6px rgba(74, 222, 128, 0.7);
+    border: 4px solid transparent;
+    border-image: repeating-linear-gradient(45deg, #ef4444 0 14px, #16a34a 14px 28px, #fbbf24 28px 34px) 4;
+}
+#xmas-border::before, #xmas-border::after {
+    content: "🎄 ✨ ❄️ 🎁 ⭐ ❄️ ✨ 🎄";
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 13px;
+    letter-spacing: 6px;
+    opacity: 0.75;
+    white-space: nowrap;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+}
+#xmas-border::before { top: 2px; }
+#xmas-border::after { bottom: 2px; }
+
 /* UI LAYERS */ 
 #ui-layer { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; z-index: 100; pointer-events: none; }
 .panel { background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 30px; width: 90%; max-width: 420px; box-shadow: 0 30px 80px rgba(0,0,0,0.9); text-align: center; backdrop-filter: blur(20px); display: none; pointer-events: auto; }
@@ -137,6 +161,7 @@ button.btn-spin { background: linear-gradient(45deg, #fbbf24, #f59e0b); color: #
 </head>
 <body>
 
+<div id="xmas-border"></div>
 <div id="notification">🎁 NAPI JUTALOM: +1 PÖRGETÉS!</div>
 
 <div id="hud"> 
@@ -264,7 +289,7 @@ const AudioEngine = {
     }
 };
 
-// --- DATA & 50 SKINS / 50 TRAILS ---
+// --- DATA & 50 SKINS / 50 TRAILS + LIMITED XMAS ---
 const AVAILABLE_SKINS = [];
 const namePrefixes = ["Klasszik", "Tengerész", "Láva", "Toxikus", "Nindzsa", "Milliomos", "Cyber", "Robot", "Űr", "Szellem", "Vér", "Gyémánt", "Platina", "Sárkány", "Király", "Ultra", "Mega", "Giga", "Alfa", "Omega"];
 for (let i = 0; i < 50; i++) {
@@ -281,6 +306,37 @@ for (let i = 1; i < 50; i++) {
     let color = `hsl(${(i * 15) % 360}, 100%, 60%)`;
     let price = Math.floor(Math.pow(1.22, i) * 100);
     AVAILABLE_TRAILS.push({ id: 'trail_' + i, name: `TURBÓ V${i}`, color, price, boost });
+}
+
+// LIMITED KARÁCSONYI CSOMAG (SKIN + PIROS TRAIL, JAN 1-IG VÁSÁROLHATÓ)
+const maxSkinMult = Math.max(...AVAILABLE_SKINS.map(s => s.mult));
+const maxTrailBoost = Math.max(...AVAILABLE_TRAILS.map(t => t.boost));
+
+const XMAS_SKIN = {
+    id: 'skin_xmas_tree',
+    name: '🎄 Karácsonyfa Béka (LIMITED)',
+    color: '#16a34a',
+    price: 250,
+    mult: maxSkinMult * 1.5, // +50% a legjobb skinhez képest (1.5x)
+    limited: true
+};
+
+const XMAS_TRAIL = {
+    id: 'trail_xmas_red',
+    name: '🎅 Karácsonyi Piros Csík (LIMITED)',
+    color: '#ef4444',
+    price: 250,
+    boost: maxTrailBoost * 1.5, // +50% a legjobb trailhez képest
+    limited: true
+};
+
+AVAILABLE_SKINS.unshift(XMAS_SKIN);
+AVAILABLE_TRAILS.splice(1, 0, XMAS_TRAIL);
+
+function isXmasOfferActive() {
+    const now = new Date();
+    // Január 1-ig vásárolható (decemberben aktív; január 1-től már nem vásárolható)
+    return now.getMonth() === 11;
 }
 
 let profiles = JSON.parse(localStorage.getItem('frog_profiles_pro')) || [];
@@ -473,20 +529,51 @@ function renderShop() {
     const p = profiles[currentFrogIndex]; document.getElementById('shop-coins').innerText = p.coins; 
     const grid = document.getElementById('shop-grid'); grid.innerHTML = ''; 
     const isSkins = currentShopTab === 'skins'; const items = isSkins ? AVAILABLE_SKINS : AVAILABLE_TRAILS;
+    const offerActive = isXmasOfferActive();
+
     items.forEach(item => { 
         const owned = (isSkins ? p.ownedSkins : p.ownedTrails).includes(item.id); 
+        // Január 1. után ha nincs megszerezve, már nem látszik / nem megvehető; ha megvan, ki/be állítható
+        if (item.limited && !owned && !offerActive) return;
+
         const selected = (isSkins ? p.skin : p.trail) === item.id; 
         const card = document.createElement('div'); card.className = `shop-item ${selected ? 'active' : ''}`; 
-        let visual = isSkins ? `<div class="skin-preview" style="background:${item.color}"></div>` : `<div class="trail-preview" style="background: linear-gradient(to top, transparent, ${item.color}); box-shadow: 0 0 8px ${item.color};"></div>`;
+        if (item.limited) card.style.borderColor = '#ef4444';
+
+        let visual;
+        if (item.id === 'skin_xmas_tree') {
+            visual = `<div style="font-size:24px; line-height:30px; margin-bottom:8px;">🎄</div>`;
+        } else {
+            visual = isSkins ? `<div class="skin-preview" style="background:${item.color}"></div>` : `<div class="trail-preview" style="background: linear-gradient(to top, transparent, ${item.color}); box-shadow: 0 0 8px ${item.color};"></div>`;
+        }
+
         let statStr = '';
-        if(isSkins && item.mult > 1) statStr = `<div style="font-size:9px; color:var(--gold); margin-top:3px; font-weight:bold;">${item.mult.toFixed(1)}x PÉNZ</div>`;
+        if(isSkins && item.mult > 1) statStr = `<div style="font-size:9px; color:var(--gold); margin-top:3px; font-weight:bold;">${item.mult.toFixed(2)}x PÉNZ</div>`;
         if(!isSkins && item.boost > 0) statStr = `<div style="font-size:9px; color:var(--accent); margin-top:3px; font-weight:bold;">+${Math.round(item.boost*100)}% SEB.</div>`;
         
         let label = selected ? '<span class="skin-owned" style="color:var(--accent)">KIVÁLASZTVA</span>' : (owned ? '<span class="skin-owned">MEGVÉVE</span>' : `<span class="skin-price">${item.price} $</span>`);
         card.innerHTML = ` ${visual} <div style="font-weight:700; font-size:10px; margin-bottom:5px; text-align:center;">${item.name}</div> ${label} ${statStr} `; 
         card.onclick = () => {
-            if (owned) { if(isSkins) p.skin=item.id; else p.trail=item.id; saveProfiles(); renderShop(); } 
-            else if (p.coins >= item.price && confirm(`Megveszed? (${item.price}$)`)) { p.coins -= item.price; (isSkins?p.ownedSkins:p.ownedTrails).push(item.id); if(isSkins) p.skin=item.id; else p.trail=item.id; saveProfiles(); renderShop(); }
+            if (owned) { 
+                if(isSkins) p.skin=item.id; else p.trail=item.id; 
+                saveProfiles(); renderShop(); 
+            } 
+            else if (item.limited && !offerActive) {
+                alert("Ez a limitált ajánlat január 1-jén lejárt!");
+            }
+            else if (p.coins >= item.price && confirm(item.limited ? `Megveszed a Limited Karácsonyfa skint + Piros csíkot egyben? (${item.price}$)` : `Megveszed? (${item.price}$)`)) { 
+                p.coins -= item.price; 
+                if (item.limited) {
+                    if(!p.ownedSkins.includes(XMAS_SKIN.id)) p.ownedSkins.push(XMAS_SKIN.id);
+                    if(!p.ownedTrails.includes(XMAS_TRAIL.id)) p.ownedTrails.push(XMAS_TRAIL.id);
+                    p.skin = XMAS_SKIN.id;
+                    p.trail = XMAS_TRAIL.id;
+                } else {
+                    (isSkins?p.ownedSkins:p.ownedTrails).push(item.id); 
+                    if(isSkins) p.skin=item.id; else p.trail=item.id; 
+                }
+                saveProfiles(); renderShop(); 
+            }
         }; 
         grid.appendChild(card); 
     });
@@ -520,7 +607,7 @@ function createPlayerRacer() {
     const p = profiles[currentFrogIndex]; 
     const skinObj = AVAILABLE_SKINS.find(s => s.id === p.skin) || AVAILABLE_SKINS[0]; 
     const trailObj = AVAILABLE_TRAILS.find(t => t.id === p.trail) || AVAILABLE_TRAILS[0];
-    return { isPlayer: true, name: p.name, color: skinObj.color, trailObj: trailObj, deadTimer: 0, mult: skinObj.mult };
+    return { isPlayer: true, name: p.name, skinId: skinObj.id, color: skinObj.color, trailObj: trailObj, deadTimer: 0, mult: skinObj.mult };
 }
 
 // --- GAMEPLAY ---
@@ -713,7 +800,7 @@ function update() {
         let n = prof.activePotion === 'ghost' ? '👻 SZELLEM' : (prof.activePotion === 'double_coin' ? '💰 ARANY' : '⚡ TURBÓ');
         potStr = `<span style="color:var(--accent); margin-left:10px;">${n} (${secs}s)</span>`;
     }
-    document.getElementById('coin-display').innerHTML = `${prof.coins} (Szorzó: ${skinObj.mult.toFixed(1)}x) ${potStr}`;
+    document.getElementById('coin-display').innerHTML = `${prof.coins} (Szorzó: ${skinObj.mult.toFixed(2)}x) ${potStr}`;
 
     if(isDuel) {
         document.getElementById('duel-hud').style.opacity = 1;
@@ -867,10 +954,47 @@ function draw() {
             ctx.fill();
         }
 
-        ctx.fillStyle=r.color; 
-        ctx.beginPath();ctx.ellipse(-12,-12,6,12,-0.5,0,6.28);ctx.ellipse(12,-12,6,12,0.5,0,6.28);ctx.ellipse(-12,12,6,12,0.5,0,6.28);ctx.ellipse(12,12,6,12,-0.5,0,6.28);ctx.fill(); 
-        ctx.filter = 'brightness(1.1)'; ctx.beginPath();ctx.ellipse(0,0,14,18,0,0,6.28);ctx.fill(); ctx.filter = 'none'; 
-        ctx.fillStyle='#022c22';ctx.beginPath();ctx.arc(-6,-8,2,0,6.28);ctx.fill();ctx.beginPath();ctx.arc(6,-8,2,0,6.28);ctx.fill(); 
+        if (r.skinId === 'skin_xmas_tree') {
+            // Lábas karácsonyfa béka
+            ctx.fillStyle = '#4ade80';
+            ctx.beginPath();
+            ctx.ellipse(-12, -12, 6, 12, -0.5, 0, 6.28);
+            ctx.ellipse(12, -12, 6, 12, 0.5, 0, 6.28);
+            ctx.ellipse(-12, 12, 6, 12, 0.5, 0, 6.28);
+            ctx.ellipse(12, 12, 6, 12, -0.5, 0, 6.28);
+            ctx.fill();
+
+            // Fatörzs alul
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(-4, 12, 8, 7);
+
+            // Karácsonyfa szintek (háromszögek)
+            ctx.fillStyle = '#15803d';
+            ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(-17, 13); ctx.lineTo(17, 13); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#16a34a';
+            ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(-14, 3); ctx.lineTo(14, 3); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#22c55e';
+            ctx.beginPath(); ctx.moveTo(0, -21); ctx.lineTo(-10, -6); ctx.lineTo(10, -6); ctx.closePath(); ctx.fill();
+
+            // Csillag a csúcson
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath(); ctx.arc(0, -22, 3.5, 0, Math.PI * 2); ctx.fill();
+
+            // Gömbdíszek
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath(); ctx.arc(-6, 7, 2.2, 0, 6.28); ctx.arc(6, 7, 2.2, 0, 6.28); ctx.arc(0, -1, 2.2, 0, 6.28); ctx.fill();
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath(); ctx.arc(-5, -3, 2, 0, 6.28); ctx.arc(5, 2, 2, 0, 6.28); ctx.fill();
+
+            // Béka szemek
+            ctx.fillStyle = '#022c22';
+            ctx.beginPath(); ctx.arc(-5, -10, 1.8, 0, 6.28); ctx.arc(5, -10, 1.8, 0, 6.28); ctx.fill();
+        } else {
+            ctx.fillStyle=r.color; 
+            ctx.beginPath();ctx.ellipse(-12,-12,6,12,-0.5,0,6.28);ctx.ellipse(12,-12,6,12,0.5,0,6.28);ctx.ellipse(-12,12,6,12,0.5,0,6.28);ctx.ellipse(12,12,6,12,-0.5,0,6.28);ctx.fill(); 
+            ctx.filter = 'brightness(1.1)'; ctx.beginPath();ctx.ellipse(0,0,14,18,0,0,6.28);ctx.fill(); ctx.filter = 'none'; 
+            ctx.fillStyle='#022c22';ctx.beginPath();ctx.arc(-6,-8,2,0,6.28);ctx.fill();ctx.beginPath();ctx.arc(6,-8,2,0,6.28);ctx.fill(); 
+        }
         
         if(r.isPlayer && isPotionActive && prof.activePotion === 'ghost') { ctx.globalAlpha = 0.5; }
         
