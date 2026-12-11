@@ -35,29 +35,40 @@
 html, body { margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden; background: var(--bg); font-family: 'Inter', sans-serif; touch-action: none; user-select: none; color: var(--text); } 
 canvas { display: block; width: 100%; height: 100%; }
 
-/* KARÁCSONYI KÉPERNYŐ SZÉLE DÍSZÍTÉS */
+/* KARÁCSONYI KÉPERNYŐ SZÉLE DÍSZÍTÉS - FENYŐÁGAK, GÖMBÖK, DÍSZEK, ALUL AJÁNDÉKOK */
 #xmas-border {
     position: fixed;
     inset: 0;
     pointer-events: none;
     z-index: 45;
-    box-shadow: inset 0 0 22px rgba(239, 68, 68, 0.55), inset 0 0 6px rgba(74, 222, 128, 0.7);
-    border: 4px solid transparent;
-    border-image: repeating-linear-gradient(45deg, #ef4444 0 14px, #16a34a 14px 28px, #fbbf24 28px 34px) 4;
+    box-shadow: inset 0 0 24px rgba(22, 163, 74, 0.55), inset 0 0 8px rgba(251, 191, 36, 0.45);
+    border: 6px solid transparent;
+    border-image: repeating-linear-gradient(45deg, #14532d 0 10px, #16a34a 10px 20px, #ef4444 20px 23px, #15803d 23px 33px, #fbbf24 33px 36px) 6;
 }
-#xmas-border::before, #xmas-border::after {
-    content: "🎄 ✨ ❄️ 🎁 ⭐ ❄️ ✨ 🎄";
+#xmas-border::before {
+    content: "🌿🔴🌿🟡🌿🔵🌿🔴🌿🟡🌿🔵🌿🔴🌿🟡🌿🔵🌿🔴🌿🟡🌿🔵🌿🔴🌿🟡🌿🔵🌿";
     position: fixed;
+    top: 2px;
     left: 50%;
     transform: translateX(-50%);
     font-size: 13px;
-    letter-spacing: 6px;
-    opacity: 0.75;
+    letter-spacing: 3px;
+    opacity: 0.85;
     white-space: nowrap;
-    text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+    text-shadow: 0 2px 6px rgba(0,0,0,0.85);
 }
-#xmas-border::before { top: 2px; }
-#xmas-border::after { bottom: 2px; }
+#xmas-border::after {
+    content: "🎁🎀🎁🎀🎁🎀🎁🎀🎁🎀🎁🎀🎁🎀🎁🎀🎁🎀🎁🎀🎁🎀🎁🎀";
+    position: fixed;
+    bottom: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 16px;
+    letter-spacing: 5px;
+    opacity: 0.92;
+    white-space: nowrap;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.9);
+}
 
 /* UI LAYERS */ 
 #ui-layer { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; z-index: 100; pointer-events: none; }
@@ -327,7 +338,8 @@ const XMAS_TRAIL = {
     color: '#ef4444',
     price: 250,
     boost: maxTrailBoost * 1.5, // +50% a legjobb trailhez képest
-    limited: true
+    limited: true,
+    xmasColors: ['#ef4444', '#dc2626', '#fbbf24', '#22c55e', '#38bdf8', '#f8fafc']
 };
 
 AVAILABLE_SKINS.unshift(XMAS_SKIN);
@@ -543,6 +555,8 @@ function renderShop() {
         let visual;
         if (item.id === 'skin_xmas_tree') {
             visual = `<div style="font-size:24px; line-height:30px; margin-bottom:8px;">🎄</div>`;
+        } else if (item.id === 'trail_xmas_red') {
+            visual = `<div class="trail-preview" style="background: linear-gradient(to top, #38bdf8, #22c55e, #fbbf24, #ef4444); box-shadow: 0 0 10px #ef4444;"></div>`;
         } else {
             visual = isSkins ? `<div class="skin-preview" style="background:${item.color}"></div>` : `<div class="trail-preview" style="background: linear-gradient(to top, transparent, ${item.color}); box-shadow: 0 0 8px ${item.color};"></div>`;
         }
@@ -840,7 +854,23 @@ function update() {
         if(r.finished) return;
         if(r.deadTimer > 0) { r.deadTimer--; if(r.deadTimer===0) { r.x = r.tx; r.y = r.ty; } return; }
 
-        if(r.jumpP > 0.1 && r.trailObj && r.trailObj.id !== 'trail_0') trailParticles.push({x: r.x, y: r.y, life: 1, color: r.trailObj.color});
+        if(r.jumpP > 0.1 && r.trailObj && r.trailObj.id !== 'trail_0') {
+            if (r.trailObj.id === 'trail_xmas_red' && r.trailObj.xmasColors) {
+                // Több karácsonyi színű részecske a piros csíkkal együtt
+                for (let k = 0; k < 3; k++) {
+                    let c = k === 0 ? '#ef4444' : r.trailObj.xmasColors[Math.floor(Math.random() * r.trailObj.xmasColors.length)];
+                    trailParticles.push({
+                        x: r.x + (Math.random() - 0.5) * 16,
+                        y: r.y + (Math.random() - 0.5) * 16,
+                        life: 1,
+                        color: c,
+                        size: k === 0 ? 15 : 9
+                    });
+                }
+            } else {
+                trailParticles.push({x: r.x, y: r.y, life: 1, color: r.trailObj.color, size: 14});
+            }
+        }
         r.x += (r.tx - r.x) * 0.2; r.y += (r.ty - r.y) * 0.2; 
         
         let turboBoost = (r.isPlayer && isPotionActive && prof.activePotion === 'turbo') ? 0.1 : 0;
@@ -937,7 +967,7 @@ function draw() {
     }); 
     
     particles.forEach(p=>{ctx.fillStyle=p.color;ctx.globalAlpha=p.life;ctx.beginPath();ctx.arc(p.x,p.y,3,0,6.28);ctx.fill();ctx.globalAlpha=1;});
-    trailParticles.forEach(p=>{ ctx.fillStyle=p.color; ctx.globalAlpha=p.life * 0.7; ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, Math.PI*2); ctx.fill(); ctx.globalAlpha=1; });
+    trailParticles.forEach(p=>{ ctx.fillStyle=p.color; ctx.globalAlpha=p.life * 0.7; ctx.beginPath(); ctx.arc(p.x, p.y, p.size || 14, 0, Math.PI*2); ctx.fill(); ctx.globalAlpha=1; });
 
     let prof = profiles[currentFrogIndex];
     let isPotionActive = prof && prof.activePotion && prof.potionEndTime > Date.now();
@@ -955,40 +985,59 @@ function draw() {
         }
 
         if (r.skinId === 'skin_xmas_tree') {
-            // Lábas karácsonyfa béka
+            // Kisebb, arányosabb béka lábak
             ctx.fillStyle = '#4ade80';
             ctx.beginPath();
-            ctx.ellipse(-12, -12, 6, 12, -0.5, 0, 6.28);
-            ctx.ellipse(12, -12, 6, 12, 0.5, 0, 6.28);
-            ctx.ellipse(-12, 12, 6, 12, 0.5, 0, 6.28);
-            ctx.ellipse(12, 12, 6, 12, -0.5, 0, 6.28);
+            ctx.ellipse(-9, -9, 3.5, 7.5, -0.5, 0, 6.28);
+            ctx.ellipse(9, -9, 3.5, 7.5, 0.5, 0, 6.28);
+            ctx.ellipse(-9, 9, 3.5, 7.5, 0.5, 0, 6.28);
+            ctx.ellipse(9, 9, 3.5, 7.5, -0.5, 0, 6.28);
             ctx.fill();
 
-            // Fatörzs alul
+            // Nagyobb karácsonyfa törzs
             ctx.fillStyle = '#78350f';
-            ctx.fillRect(-4, 12, 8, 7);
+            ctx.fillRect(-5.5, 13, 11, 9);
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(-5.5, 13, 11, 9);
 
-            // Karácsonyfa szintek (háromszögek)
+            // Nagyobb karácsonyfa szintek
             ctx.fillStyle = '#15803d';
-            ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(-17, 13); ctx.lineTo(17, 13); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(-22, 15); ctx.lineTo(22, 15); ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = '#86efac'; ctx.lineWidth = 1; ctx.stroke();
+
             ctx.fillStyle = '#16a34a';
-            ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(-14, 3); ctx.lineTo(14, 3); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(0, -19); ctx.lineTo(-18, 3); ctx.lineTo(18, 3); ctx.closePath(); ctx.fill(); ctx.stroke();
+
             ctx.fillStyle = '#22c55e';
-            ctx.beginPath(); ctx.moveTo(0, -21); ctx.lineTo(-10, -6); ctx.lineTo(10, -6); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(0, -27); ctx.lineTo(-13, -8); ctx.lineTo(13, -8); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // Arany girland szalag
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(-13, 10); ctx.quadraticCurveTo(0, 14, 13, 9);
+            ctx.moveTo(-10, 0); ctx.quadraticCurveTo(0, 4, 10, -1);
+            ctx.stroke();
 
             // Csillag a csúcson
             ctx.fillStyle = '#fbbf24';
-            ctx.beginPath(); ctx.arc(0, -22, 3.5, 0, Math.PI * 2); ctx.fill();
+            ctx.shadowColor = '#fde047';
+            ctx.shadowBlur = 9;
+            ctx.beginPath(); ctx.arc(0, -29, 4.5, 0, Math.PI * 2); ctx.fill();
+            ctx.shadowBlur = 0;
 
-            // Gömbdíszek
+            // Színes gömbdíszek
             ctx.fillStyle = '#ef4444';
-            ctx.beginPath(); ctx.arc(-6, 7, 2.2, 0, 6.28); ctx.arc(6, 7, 2.2, 0, 6.28); ctx.arc(0, -1, 2.2, 0, 6.28); ctx.fill();
+            ctx.beginPath(); ctx.arc(-9, 8, 2.6, 0, 6.28); ctx.arc(9, 8, 2.6, 0, 6.28); ctx.arc(0, -2, 2.6, 0, 6.28); ctx.fill();
             ctx.fillStyle = '#38bdf8';
-            ctx.beginPath(); ctx.arc(-5, -3, 2, 0, 6.28); ctx.arc(5, 2, 2, 0, 6.28); ctx.fill();
+            ctx.beginPath(); ctx.arc(-6, -4, 2.4, 0, 6.28); ctx.arc(6, 2, 2.4, 0, 6.28); ctx.fill();
+            ctx.fillStyle = '#f472b6';
+            ctx.beginPath(); ctx.arc(0, 7, 2.3, 0, 6.28); ctx.fill();
 
             // Béka szemek
             ctx.fillStyle = '#022c22';
-            ctx.beginPath(); ctx.arc(-5, -10, 1.8, 0, 6.28); ctx.arc(5, -10, 1.8, 0, 6.28); ctx.fill();
+            ctx.beginPath(); ctx.arc(-5, -13, 1.8, 0, 6.28); ctx.arc(5, -13, 1.8, 0, 6.28); ctx.fill();
         } else {
             ctx.fillStyle=r.color; 
             ctx.beginPath();ctx.ellipse(-12,-12,6,12,-0.5,0,6.28);ctx.ellipse(12,-12,6,12,0.5,0,6.28);ctx.ellipse(-12,12,6,12,0.5,0,6.28);ctx.ellipse(12,12,6,12,-0.5,0,6.28);ctx.fill(); 
